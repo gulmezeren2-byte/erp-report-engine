@@ -17,6 +17,8 @@ jobs:
     # encoding code - all of which was tested exclusively on Linux. Windows is the
     # OS where paths, encodings and line endings break, so it gets one full leg.
     runs-on: ${{ matrix.os }}
+    # 3.15 is allowed to fail (see the matrix note) without failing the job.
+    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +27,15 @@ jobs:
         include:
           - os: windows-latest
             python-version: "3.12"
+          # Python 3.15, non-blocking. pandas (<3,>=2.2) has no cp315 wheel yet,
+          # so pip builds 2.3.3 from sdist, and that build segfaults on 3.15
+          # during DataFrame construction (pandas/core/arrays/datetimes.py,
+          # seen from tests/test_honesty.py). Keep the leg so the move to 3.15
+          # is gated and visible, but let it fail until pandas ships a working
+          # 3.15 build; then make it a normal matrix entry and drop this note.
+          - os: ubuntu-latest
+            python-version: "3.15"
+            experimental: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
